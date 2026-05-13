@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ひらがな練習（音声確実版）</title>
+<style>
+    body { font-family: sans-serif; background: #f0f4f8; text-align: center; margin: 0; padding: 0; }
+    header { background: #4a90e2; color: white; padding: 1rem; }
+    .container { max-width: 400px; margin: 1rem auto; background: white; padding: 1rem; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .hiragana { font-size: 6rem; color: #4a90e2; font-weight: bold; cursor: pointer; margin: 10px 0; }
+    #romaji { font-size: 1.5rem; color: #888; text-transform: uppercase; margin-bottom: 10px; }
+    canvas { border: 2px solid #cbd5e0; border-radius: 10px; background: #fafafa; touch-action: none; }
+    .controls { display: flex; justify-content: center; gap: 10px; margin-top: 1rem; }
+    button { background: #4a90e2; color: white; border: none; padding: 0.8rem 1.2rem; border-radius: 30px; cursor: pointer; font-size: 1rem; }
+    .btn-clear { background: #e53e3e; }
+    .hint { color: #e53e3e; font-size: 0.9rem; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header><h1>✏️ ひらがな練習 ✏️</h1></header>
+
+<div class="container">
+    <div id="char" class="hiragana" onclick="speak()">あ</div>
+    <div id="romaji">a</div>
+    <p class="hint">↑ Click the letter to hear the sound!</p>
+    
+    <canvas id="canvas" width="300" height="300"></canvas>
+    
+    <div class="controls">
+        <button onclick="prevChar()">⬅ 前へ</button>
+        <button class="btn-clear" onclick="clearCanvas()">🧽 消す</button>
+        <button onclick="nextChar()">次へ ➡</button>
+    </div>
+</div>
+
+<script>
+const chars = [
+    "あ","い","う","え","お","か","き","く","け","こ",
+    "さ","し","す","せ","そ","た","ち","つ","て","と",
+    "な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ",
+    "ま","み","む","め","も","や","ゆ","よ",
+    "ら","り","る","れ","ろ","わ","を","ん"
+];
+const romajis = [
+    "a","i","u","e","o","ka","ki","ku","ke","ko",
+    "sa","shi","su","se","so","ta","chi","tsu","te","to",
+    "na","ni","nu","ne","no","ha","hi","fu","he","ho",
+    "ma","mi","mu","me","mo","ya","yu","yo",
+    "ra","ri","ru","れ","ro","wa","wo","n"
+];
+
+let index = 0;
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+let drawing = false;
+
+// 🔊 声を出す機能（Web Speech API）
+function speak() {
+    const uttr = new SpeechSynthesisUtterance();
+    uttr.text = chars[index];
+    uttr.lang = "ja-JP"; // 日本語に設定
+    uttr.rate = 0.8;    // 少しゆっくりめに再生
+    window.speechSynthesis.speak(uttr);
+}
+
+function updateChar(){
+    document.getElementById("char").textContent = chars[index];
+    document.getElementById("romaji").textContent = romajis[index];
+    clearCanvas();
+    // ボタンを押した時にも声を出す
+    speak();
+}
+
+function nextChar(){ index = (index + 1) % chars.length; updateChar(); }
+function prevChar(){ index = (index - 1 + chars.length) % chars.length; updateChar(); }
+
+// ✍️ 書く機能
+function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+    return {x, y};
+}
+canvas.addEventListener("mousedown", (e) => { drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener("mousemove", (e) => { 
+    if(!drawing) return; 
+    const p = getPos(e); 
+    ctx.lineTo(p.x, p.y); 
+    ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.stroke(); 
+});
+window.addEventListener("mouseup", () => drawing = false);
+canvas.addEventListener("touchstart", (e) => { drawing = true; ctx.beginPath(); const p = getPos(e); ctx.moveTo(p.x, p.y); });
+canvas.addEventListener("touchmove", (e) => { if(!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+canvas.addEventListener("touchend", () => drawing = false);
+function clearCanvas(){ ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+updateChar();
+</script>
+</body>
+</html>
